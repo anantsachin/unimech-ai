@@ -1,0 +1,480 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Uni-Mech Command · AI RFQ-to-Dispatch system — Prototype by Career Craftly</title>
+<meta name="theme-color" content="#0C0A08">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+
+:root{--ink:#0C0A08;--ink2:#16120E;--card:#1C1712;--card2:#2A2118;--line:rgba(245,135,51,.16);--line2:rgba(245,135,51,.30);
+--blue:#F58733;--blue2:#FFB070;--indigo:#4A2208;--amber:#FFB547;--green:#3DDC97;--red:#FF6B6B;--txt:#F4EDE4;--mute:#C4B8A8;--mute2:#8F8578;
+--sans:"Inter",system-ui,sans-serif;--disp:"Space Grotesk","Inter",sans-serif;--mono:"JetBrains Mono",ui-monospace,monospace}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{background:var(--ink);color:var(--txt);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+body{min-height:100vh;background:radial-gradient(900px 600px at 15% -10%,rgba(245,135,51,.22),transparent 60%),radial-gradient(700px 500px at 110% 30%,rgba(180,80,20,.16),transparent 60%),var(--ink);background-attachment:fixed}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+input{font:inherit;color:inherit}
+.mono{font-family:var(--mono)}
+/* layout */
+.app{max-width:1280px;margin:0 auto;min-height:100vh;display:flex}
+.side{display:none}
+.main{flex:1;min-width:0;padding:0 16px 110px}
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;padding:14px 2px 12px;background:linear-gradient(var(--ink) 70%,rgba(6,11,29,0));backdrop-filter:blur(6px)}
+.brand{display:flex;align-items:center;gap:10px}
+.mark{width:42px;height:42px;border-radius:10px;background:#fff;display:grid;place-items:center;overflow:hidden;box-shadow:0 0 0 1px rgba(255,255,255,.2),0 6px 20px rgba(245,135,51,.35)}
+.mark img{width:100%;height:100%;object-fit:cover}
+.brand b{font:700 17px var(--disp);letter-spacing:.01em;display:block}
+.brand small{font:500 10.5px var(--sans);color:var(--mute);letter-spacing:.14em;text-transform:uppercase}
+.pill{margin-left:auto;font:600 10px var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--amber);border:1px solid rgba(255,181,71,.4);border-radius:99px;padding:5px 9px;background:rgba(255,181,71,.08)}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;justify-content:space-around;padding:8px 6px calc(10px + env(safe-area-inset-bottom));background:rgba(12,10,8,.94);backdrop-filter:blur(14px);border-top:1px solid var(--line)}
+.tab{display:flex;flex-direction:column;align-items:center;gap:4px;font:600 10.5px var(--sans);color:var(--mute2);padding:4px 6px;border-radius:12px;min-width:62px;transition:color .2s}
+.tab svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8}
+.tab.on{color:var(--blue2)}
+.tab.on svg{filter:drop-shadow(0 0 8px rgba(255,176,112,.75))}
+.view{display:none;animation:fade .45s ease}
+.view.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+h1{font:700 27px/1.12 var(--disp);letter-spacing:-.01em;margin:6px 0 6px}
+h1 em{font-style:normal;background:linear-gradient(90deg,var(--blue2),#FFD0A0);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--mute);font-size:14px;line-height:1.5;margin-bottom:16px}
+.eyebrow{font:600 10.5px var(--sans);letter-spacing:.2em;text-transform:uppercase;color:var(--blue2);margin-top:6px}
+.card{background:linear-gradient(180deg,rgba(19,34,80,.75),rgba(13,24,56,.75));border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:12px;position:relative;overflow:hidden}
+.card h3{font:600 15px var(--disp);margin-bottom:4px}
+.card .k{font:600 10px var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--mute2)}
+.row{display:flex;align-items:center;gap:10px}
+.grow{flex:1;min-width:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font:600 14px var(--sans);padding:13px 16px;border-radius:14px;background:linear-gradient(135deg,#F58733,#E87818);color:#fff;box-shadow:0 8px 24px rgba(245,135,51,.35);width:100%;transition:transform .15s}
+.btn:active{transform:scale(.98)}
+.btn.ghost{background:rgba(255,255,255,.06);box-shadow:none;border:1px solid var(--line2)}
+.chip{display:inline-flex;align-items:center;gap:5px;font:500 11.5px var(--mono);padding:4px 8px;border-radius:8px;background:rgba(92,184,255,.1);border:1px solid rgba(92,184,255,.22);color:#BFE0FF;margin:3px 4px 0 0}
+.chip.amber{background:rgba(255,181,71,.1);border-color:rgba(255,181,71,.3);color:#FFD9A0}
+.chip.green{background:rgba(61,220,151,.1);border-color:rgba(61,220,151,.3);color:#A6F2CF}
+.tag{font:600 10px var(--sans);letter-spacing:.08em;text-transform:uppercase;padding:4px 8px;border-radius:99px}
+.tag.g{color:var(--green);background:rgba(61,220,151,.12)}.tag.a{color:var(--amber);background:rgba(255,181,71,.12)}.tag.b{color:var(--blue2);background:rgba(92,184,255,.12)}
+.note{font-size:11px;color:var(--mute2);text-align:center;margin:14px 0 4px}
+/* RFQ */
+.mail{font-size:13px;line-height:1.55}
+.mail .from{display:flex;gap:10px;align-items:center;margin-bottom:10px}
+.av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font:700 13px var(--disp);background:linear-gradient(135deg,#4B6BFF,#8E5BFF);flex:none}
+.mail .subj{font:600 14px var(--disp);margin-bottom:8px}
+.mail pre{font:12px/1.6 var(--mono);white-space:pre-wrap;color:#E8D9C8;background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:12px;padding:10px 12px;position:relative;overflow:hidden}
+.scan{position:absolute;left:0;right:0;height:46px;top:-50px;background:linear-gradient(180deg,transparent,rgba(245,135,51,.35),transparent);border-bottom:2px solid var(--blue2);box-shadow:0 0 20px rgba(92,184,255,.8);pointer-events:none;opacity:0}
+.scanning .scan{opacity:1;animation:scan calc(1.6s*var(--sp)) linear infinite}
+@keyframes scan{from{top:-50px}to{top:100%}}
+.aistat{display:flex;align-items:center;gap:10px;font:600 13px var(--sans);color:var(--blue2);margin:4px 2px 12px}
+.dots i{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--blue2);margin-right:3px;animation:bl 1s infinite}
+.dots i:nth-child(2){animation-delay:.2s}.dots i:nth-child(3){animation-delay:.4s}
+@keyframes bl{50%{opacity:.25}}
+.li{opacity:0;transform:translateY(10px);transition:all .5s ease}
+.li.in{opacity:1;transform:none}
+.li .num{font:600 11px var(--mono);color:var(--mute2)}
+.li .desc{font:600 14px var(--disp);margin:2px 0 4px}
+.match{display:flex;align-items:center;gap:8px;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line2);font-size:12.5px}
+.match b{font-family:var(--disp)}
+.conf{margin-left:auto;font:600 11px var(--mono);color:var(--green)}
+.flag{border-color:rgba(255,181,71,.45);background:linear-gradient(180deg,rgba(60,40,10,.5),rgba(30,24,20,.6))}
+.flag .draft{font:12.5px/1.5 var(--sans);color:#F3E3C8;background:rgba(0,0,0,.25);border-radius:10px;padding:10px;margin-top:8px}
+.ready{background:linear-gradient(135deg,rgba(30,140,255,.25),rgba(91,91,255,.2));border-color:rgba(92,184,255,.5)}
+.big{font:700 34px var(--disp);letter-spacing:-.02em}
+.timer{font:700 13px var(--mono);color:var(--green)}
+/* quote */
+.seg{display:flex;background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:12px;padding:3px;gap:3px}
+.seg button{flex:1;padding:9px 6px;border-radius:9px;font:600 12.5px var(--sans);color:var(--mute)}
+.seg button.on{background:var(--card2);color:#fff;box-shadow:0 0 0 1px var(--line2)}
+.ql{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:13px}
+.ql:last-child{border:0}
+.ql .d{font-weight:600}
+.ql .m{color:var(--mute2);font-size:11.5px}
+.ql .p{font:600 13px var(--mono);text-align:right}
+.ql .lt{font:500 11px var(--mono);text-align:right;color:var(--mute)}
+.tot{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);padding:4px 0}
+.tot.g{color:#fff;font:700 22px var(--disp);padding-top:10px;border-top:1px solid var(--line2);margin-top:6px}
+.fx{display:flex;gap:8px;flex-wrap:wrap}
+.fx span{font:500 11.5px var(--mono);color:var(--mute);background:rgba(0,0,0,.2);border:1px solid var(--line);padding:5px 8px;border-radius:8px}
+.pdf{background:#fff;color:#1A1410;border-radius:12px;padding:14px;font-size:10.5px;line-height:1.45;display:none;margin-top:12px;box-shadow:0 20px 40px rgba(0,0,0,.4)}
+.pdf.on{display:block;animation:fade .4s}
+.pdf .ph{display:flex;align-items:center;gap:8px;border-bottom:2px solid #F58733;padding-bottom:8px;margin-bottom:8px}
+.pdf .ph img{width:36px}
+.pdf table{width:100%;border-collapse:collapse}
+.pdf td,.pdf th{padding:3px 2px;border-bottom:1px solid #EDE6DC;text-align:left}
+.pdf th{font-size:9px;text-transform:uppercase;letter-spacing:.06em;color:#556}
+/* track */
+.tl{position:relative;padding-left:26px;margin-top:6px}
+.tl:before{content:"";position:absolute;left:8px;top:6px;bottom:6px;width:2px;background:var(--line2)}
+.st{position:relative;padding:0 0 16px}
+.st:before{content:"";position:absolute;left:-23px;top:3px;width:12px;height:12px;border-radius:50%;background:var(--ink2);border:2px solid var(--mute2)}
+.st.done:before{background:var(--green);border-color:var(--green)}
+.st.now:before{background:var(--blue);border-color:var(--blue2);box-shadow:0 0 0 6px rgba(30,140,255,.2),0 0 18px var(--blue);animation:pu 1.6s infinite}
+@keyframes pu{50%{box-shadow:0 0 0 10px rgba(30,140,255,.05),0 0 18px var(--blue)}}
+.st b{font:600 14px var(--disp);display:block}
+.st span{font-size:12px;color:var(--mute)}
+.st.todo b{color:var(--mute)}
+.route{display:flex;align-items:center;gap:8px;font:600 12px var(--mono);margin:12px 0 4px}
+.route .bar{flex:1;height:4px;border-radius:4px;background:var(--line2);position:relative;overflow:hidden}
+.route .bar i{position:absolute;left:0;top:0;bottom:0;width:78%;background:linear-gradient(90deg,var(--blue),var(--blue2));border-radius:4px}
+.docs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.doc{display:flex;align-items:center;gap:8px;padding:10px;border-radius:12px;background:rgba(0,0,0,.2);border:1px solid var(--line);font-size:12px}
+.doc i{width:26px;height:30px;border-radius:5px;background:linear-gradient(135deg,#FF6B6B,#E0475F);display:grid;place-items:center;font:700 8px var(--sans);font-style:normal;color:#fff;flex:none}
+.doc.p i{background:#3A4670}
+.doc small{display:block;color:var(--mute2);font-size:10.5px}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:60;background:#0E1838;border-top:1px solid var(--line2);border-radius:22px 22px 0 0;padding:18px 16px 28px;transform:translateY(110%);transition:transform .4s cubic-bezier(.2,.8,.2,1);max-width:560px;margin:0 auto}
+.sheet.on{transform:none}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:55;opacity:0;pointer-events:none;transition:opacity .3s}
+.scrim.on{opacity:1;pointer-events:auto}
+.issue{display:flex;align-items:center;gap:10px;padding:12px;border-radius:12px;border:1px solid var(--line);margin-bottom:8px;font-size:13.5px;width:100%;text-align:left}
+.issue.on{border-color:var(--blue2);background:rgba(245,135,51,.14)}
+.okc{text-align:center;padding:10px 0}
+.okc .tick{width:56px;height:56px;border-radius:50%;background:rgba(61,220,151,.15);display:grid;place-items:center;margin:0 auto 10px;color:var(--green);font-size:28px}
+/* spares */
+.ring{width:64px;height:64px;flex:none;position:relative}
+.ring svg{transform:rotate(-90deg)}
+.ring b{position:absolute;inset:0;display:grid;place-items:center;font:700 14px var(--disp)}
+.sp .btn{margin-top:12px;padding:11px}
+/* dash */
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.kpi{background:linear-gradient(180deg,rgba(19,34,80,.75),rgba(13,24,56,.75));border:1px solid var(--line);border-radius:16px;padding:14px}
+.kpi .v{font:700 28px var(--disp);letter-spacing:-.02em;margin-top:4px}
+.kpi .d{font:600 11px var(--mono);color:var(--green);margin-top:2px}
+.kpi .d.a{color:var(--amber)}
+.bars .b{margin:9px 0}
+.bars .b div{display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:5px}
+.bars .b i{display:block;height:8px;border-radius:6px;background:rgba(255,255,255,.07);overflow:hidden}
+.bars .b i s{display:block;height:100%;width:0;border-radius:6px;background:linear-gradient(90deg,var(--blue),#FFD0A0);transition:width 1.2s cubic-bezier(.2,.8,.2,1)}
+.act{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line);font-size:13px;line-height:1.4}
+.act:last-child{border:0}
+.act .ic{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;flex:none;font-size:14px;background:rgba(92,184,255,.12)}
+.toast{position:fixed;left:50%;bottom:96px;transform:translate(-50%,30px);opacity:0;z-index:70;background:#E8FFF4;color:#073B24;font:600 13px var(--sans);padding:12px 16px;border-radius:14px;box-shadow:0 12px 30px rgba(0,0,0,.4);transition:all .35s;white-space:nowrap}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.spark{width:100%;height:70px}
+/* desktop */
+@media(min-width:1000px){
+  .side{display:flex;flex-direction:column;gap:6px;width:250px;flex:none;padding:22px 16px;position:sticky;top:0;height:100vh;border-right:1px solid var(--line)}
+  .side .brand{margin-bottom:26px}
+  .side .tab{flex-direction:row;gap:12px;font-size:14px;padding:12px 14px;min-width:0;justify-content:flex-start}
+  .side .tab.on{background:rgba(245,135,51,.14);color:#fff}
+  .side .foot{margin-top:auto;font-size:11px;color:var(--mute2);line-height:1.5}
+  .tabs{display:none}
+  .top .brand{display:none}
+  .main{padding:0 36px 60px}
+  .top{padding-top:22px}
+  h1{font-size:36px}
+  .grid2{display:grid;grid-template-columns:1.05fr 1fr;gap:16px;align-items:start}
+  .grid2 > div > .card:first-child{margin-top:0}
+  .kpis{grid-template-columns:repeat(4,1fr)}
+  .toast{bottom:40px}
+}
+
+.route{display:flex;align-items:center;gap:8px;margin:14px 0 8px;font:600 11px var(--mono);color:var(--mute)}
+.route .bar{flex:1;height:6px;border-radius:6px;background:rgba(255,255,255,.08);overflow:hidden}
+.route .bar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--blue),var(--blue2))}
+.tl .st{position:relative;padding:0 0 16px 22px;border-left:2px solid var(--line2)}
+.tl .st:last-child{border-left-color:transparent}
+.tl .st:before{content:"";position:absolute;left:-7px;top:4px;width:12px;height:12px;border-radius:50%;background:var(--card2);border:2px solid var(--mute2)}
+.tl .st.done:before{background:var(--green);border-color:var(--green)}
+.tl .st.now:before{background:var(--blue);border-color:var(--blue2);box-shadow:0 0 0 4px rgba(245,135,51,.25)}
+.tl .st b{display:block;font:600 13.5px var(--disp)}
+.tl .st span{font-size:12px;color:var(--mute)}
+.docs{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.doc{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px}
+.doc:last-child{border:0}
+.doc i{width:36px;height:36px;border-radius:8px;display:grid;place-items:center;font:700 9px var(--mono);background:rgba(245,135,51,.15);color:var(--blue2);flex:none}
+.doc.p i{background:rgba(255,255,255,.06);color:var(--mute2)}
+.doc small{display:block;color:var(--mute2);font-size:11px}
+.fx{display:flex;gap:8px;flex-wrap:wrap;font:500 11.5px var(--mono);color:var(--mute)}
+.fx span{border:1px solid var(--line);border-radius:8px;padding:5px 8px}
+.ql{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.k{font:600 10.5px var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--mute2)}
+.tag{font:600 10px var(--sans);letter-spacing:.08em;text-transform:uppercase;border-radius:99px;padding:3px 8px}
+.tag.a{color:var(--amber);border:1px solid rgba(255,181,71,.4);background:rgba(255,181,71,.08)}
+.tag.b{color:var(--blue2);border:1px solid rgba(245,135,51,.4);background:rgba(245,135,51,.1)}
+.tag.g{color:var(--green);border:1px solid rgba(61,220,151,.35);background:rgba(61,220,151,.1)}
+.chip{display:inline-block;font:500 11px var(--mono);padding:3px 7px;border-radius:7px;background:rgba(245,135,51,.1);border:1px solid rgba(245,135,51,.25);color:#FFD8B0;margin:4px 4px 0 0}
+.chip.amber{color:var(--amber);border-color:rgba(255,181,71,.4);background:rgba(255,181,71,.1)}
+.chip.green{color:var(--green);border-color:rgba(61,220,151,.35)}
+.row{display:flex;align-items:center;gap:10px}
+.grow{flex:1;min-width:0}
+.card{background:linear-gradient(180deg,rgba(28,23,18,.9),rgba(18,14,11,.9));border:1px solid var(--line);border-radius:16px;padding:14px;margin:0 0 12px}
+.card h3{font:600 16px var(--disp);margin-bottom:6px}
+.card.li{opacity:0;transform:translateY(10px);transition:all .45s ease}
+.card.li.in{opacity:1;transform:none}
+.card.flag{border-color:rgba(255,181,71,.45)}
+.card.ready{border-color:rgba(61,220,151,.35)}
+.desc{font:600 14px var(--disp);margin:6px 0 4px}
+.match{margin-top:8px;font-size:12.5px;color:var(--mute);display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.match b{color:var(--txt)}
+.conf{margin-left:auto;font:600 11px var(--mono);color:var(--green)}
+.draft{margin-top:10px;padding:10px 12px;border-radius:10px;background:rgba(255,181,71,.08);border:1px solid rgba(255,181,71,.25);font-size:12.5px;line-height:1.5;color:#F3E2C8}
+.aistat{display:flex;align-items:center;gap:8px;margin:10px 0 0;font:600 12.5px var(--sans);color:var(--blue2)}
+.dots{display:inline-flex;gap:3px}
+.dots i{width:5px;height:5px;border-radius:50%;background:var(--blue2);animation:blink 1s infinite}
+.dots i:nth-child(2){animation-delay:.2s}.dots i:nth-child(3){animation-delay:.4s}
+@keyframes blink{0%,100%{opacity:.25}50%{opacity:1}}
+.timer{font:600 11px var(--mono);color:var(--mute)}
+.scanning pre{outline:1px solid rgba(245,135,51,.5)}
+.scan{position:absolute;left:0;right:0;height:28px;background:linear-gradient(180deg,transparent,rgba(245,135,51,.28),transparent);animation:scan 1.6s linear infinite;pointer-events:none}
+@keyframes scan{from{top:-20px}to{top:110%}}
+.av{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#F58733,#8A4A12);display:grid;place-items:center;font:700 11px var(--disp);flex:none}
+.tot{display:flex;justify-content:space-between;padding:6px 0;font-size:13.5px;color:var(--mute)}
+.tot.g{border-top:1px solid var(--line);margin-top:6px;padding-top:10px;color:var(--txt);font:700 18px var(--disp)}
+.issue{display:block;width:100%;text-align:left;padding:11px 12px;border:1px solid var(--line);border-radius:12px;margin:0 0 8px;color:var(--txt);background:rgba(255,255,255,.03)}
+.issue.on{border-color:var(--blue);background:rgba(245,135,51,.12)}
+.okc{text-align:center;padding:10px 0 4px}
+.tick{width:56px;height:56px;border-radius:50%;background:rgba(61,220,151,.15);color:var(--green);display:grid;place-items:center;font-size:26px;margin:8px auto 12px}
+#sheet{position:fixed;left:0;right:0;bottom:0;z-index:60;background:#1A1510;border-top-left-radius:22px;border-top-right-radius:22px;padding:14px 18px calc(24px + env(safe-area-inset-bottom));transform:translateY(110%);transition:transform .35s;max-height:80vh;overflow:auto}
+#sheet.on{transform:none}
+#scrim{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:50;opacity:0;pointer-events:none;transition:opacity .3s}
+#scrim.on{opacity:1;pointer-events:auto}
+.num{font:600 11px var(--mono);color:var(--blue2);letter-spacing:.08em}
+.big{font:700 32px var(--disp);letter-spacing:-.02em}
+.hold{margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(255,181,71,.1);border:1px solid rgba(255,181,71,.3);font-size:12px;color:#FFE1B0}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="brand"><div class="mark"><img src="assets/unimech-tile.png" alt="Uni-Mech"></div><div><b>UNI-MECH</b><small>Command</small></div></div>
+    <button class="tab" data-go="rfq"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4z"/><path d="m4 6 8 7 8-7"/></svg>AI RFQ Desk</button>
+    <button class="tab" data-go="quote"><svg viewBox="0 0 24 24"><path d="M7 3h8l4 4v14H7z"/><path d="M10 12h6M10 16h6M10 8h3"/></svg>Instant Quote</button>
+    <button class="tab" data-go="track"><svg viewBox="0 0 24 24"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7z"/><circle cx="6.5" cy="18.5" r="1.5"/><circle cx="17.5" cy="18.5" r="1.5"/></svg>Job Tracker</button>
+    <button class="tab" data-go="spares"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg>Spares Radar</button>
+    <button class="tab" data-go="dash"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Owner Dashboard</button>
+    <div class="foot">Prototype by <b>Career Craftly LLP</b><br>Sample data · not a live Uni-Mech system</div>
+  </aside>
+  <div class="main">
+    <div class="top"><div class="brand"><div class="mark"><img src="assets/unimech-tile.png" alt="Uni-Mech"></div><div><b>UNI-MECH</b><small>Command</small></div></div><span class="pill">Prototype</span></div>
+
+    <section class="view" id="v-rfq">
+      <div class="eyebrow">01 · AI RFQ Desk</div>
+      <h1>Every enquiry, read and costed in <em>seconds</em>.</h1>
+      <p class="sub">Enquiries from email, WhatsApp and the website land here. Uni-Mech AI reads the datasheet, pulls capacity, MOC, design code and agitator type, and drafts the quote.</p>
+      <div class="grid2"><div>
+        <div class="card mail" id="mail">
+          <div class="from"><div class="av">PC</div><div class="grow"><b style="font-size:13.5px">Projects · Speciality chemicals, Bharuch</b><div style="color:var(--mute2);font-size:11.5px">via email · 09:18 AM · sample enquiry</div></div><span class="tag a">New</span></div>
+          <div class="subj">RFQ/PE/2026/884 – Jacketed reactor &amp; condenser</div>
+<pre id="spec"><span class="scan"></span>Please quote design, manufacture &amp; supply:
+1) Jacketed reactor, 10 KL working, SS316L,
+   limpet coil, helical ribbon agitator,
+   ASME Sec VIII Div 1, 6 kg/cm²(g), 180°C – 1 no
+2) Shell &amp; tube condenser, 40 m², SS316L,
+   TEMA, fixed tube sheet – 1 no
+3) Receiver vessel, 2 KL, SS316L, atmospheric – 1 no
+TPI as per QAP. Documents: MTC, WPS/PQR,
+PMI, RT, hydro cert, as-built GA.
+Delivery: Chacharwadi ex-works, then site Dahej.</pre>
+        </div>
+        <div class="aistat" id="aistat"><span class="dots"><i></i><i></i><i></i></span><span id="aitxt">Uni-Mech AI is reading the RFQ…</span><span class="timer" id="timer" style="margin-left:auto">00.0 s</span></div>
+      </div><div id="lines"></div></div>
+    </section>
+
+    <section class="view" id="v-quote">
+      <div class="eyebrow">02 · Instant quotation</div>
+      <h1>Material, fabrication and TPI. <em>Priced in one pass.</em></h1>
+      <p class="sub">Each equipment item costed from your norms. Switch TPI or delivery, change the margin, and the branded PDF updates instantly. Sample pricing only.</p>
+      <div class="grid2"><div>
+        <div class="card">
+          <div class="row" style="margin-bottom:10px"><div class="grow"><div class="k">Quotation</div><b class="mono" style="font-size:14px">UM/Q/26-27/0884</b></div><span class="tag b">For RFQ/PE/2026/884</span></div>
+          <div id="qlines"></div>
+        </div>
+        <div class="card">
+          <div class="k" style="margin-bottom:8px">Delivery</div>
+          <div class="seg" id="ship"><button data-s="fast">Expedite · 10 wks</button><button data-s="std" class="on">Standard · 14 wks</button></div>
+          <div class="k" style="margin:14px 0 8px">Third-party inspection</div>
+          <div class="seg" id="tpi"><button data-t="none">Ex-works only</button><button data-t="tuv" class="on">TÜV · in QAP</button><button data-t="bv">BV</button></div>
+          <div class="k" style="margin:14px 0 8px">Margin</div>
+          <div class="seg" id="mg"><button data-m="12">12%</button><button data-m="18" class="on">18%</button><button data-m="22">22%</button><button data-m="28">28%</button></div>
+        </div>
+      </div><div>
+        <div class="card ready" id="totals">
+          <div class="tot"><span>Sub-total (ex-works)</span><b class="mono" id="t-sub"></b></div>
+          <div class="tot"><span>GST 18%</span><b class="mono" id="t-gst"></b></div>
+          <div class="tot g"><span>Grand total</span><span id="t-all"></span></div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px"><span class="chip green">ASME + TEMA</span><span class="chip amber" id="t-lt">14 weeks · standard</span><span class="chip">Validity 30 days</span><span class="chip" id="t-tpi">TPI: TÜV</span></div>
+        </div>
+        <button class="btn" id="genpdf">Generate PDF quotation</button>
+        <div class="pdf" id="pdf">
+          <div class="ph"><img src="assets/unimech-lockup-dark.png" alt="Uni-Mech"><div><b style="font:700 13px Inter,sans-serif;color:#1A1410">UNI-MECH PROCESS EQUIPMENT LLP</b><div style="color:#666">Quotation UM/Q/26-27/0884 · sample</div></div></div>
+          <div style="margin-bottom:6px">To: Projects, Speciality chemicals, Bharuch<br>Ref: RFQ/PE/2026/884 · Ex-works Chacharwadi</div>
+          <table id="pdftab"></table>
+          <div id="pdftot" style="text-align:right;font-weight:700;margin-top:8px"></div>
+          <div style="margin-top:8px;color:#666">Delivery, TPI and document pack as selected. Prices are illustrative sample data, not Uni-Mech’s list.</div>
+        </div>
+        <button class="btn ghost" id="send" style="margin-top:10px">Send on email + WhatsApp</button>
+      </div></div>
+    </section>
+
+    <section class="view" id="v-track">
+      <div class="eyebrow">03 · Job &amp; dispatch tracker</div>
+      <h1>No more <em>“status kya hai?”</em> calls.</h1>
+      <p class="sub">Every job gets a live link for the customer, the consultant and TPI: design, material, welding, hydro hold-point, paint, dispatch. The QC pack sits on the same page.</p>
+      <div class="grid2"><div>
+        <div class="card">
+          <div class="row"><div class="grow"><div class="k">Shop job</div><b class="mono">JO-2026-441 · sample</b></div><span class="tag b">In fabrication</span></div>
+          <div style="font-size:12.5px;color:var(--mute);margin-top:6px">10 KL SS316L limpet-coil reactor · helical ribbon · ASME VIII Div 1</div>
+          <div class="route"><span>Design</span><div class="bar"><i></i></div><span>Weld</span><div class="bar"><i style="width:45%"></i></div><span>Dispatch</span></div>
+          <div style="font:500 11px var(--mono);color:var(--mute2)">TPI hold · hydro test · planned 18 Dec</div>
+          <div class="hold">Hold point ahead: hydro test in presence of TÜV. Customer and consultant auto-notified.</div>
+        </div>
+        <div class="card"><div class="tl" id="tl">
+          <div class="st done"><b>Design approved</b><span>14 Nov · GA released, consultant comments closed</span></div>
+          <div class="st done"><b>Material received &amp; PMI</b><span>21 Nov · SS316L plates &amp; forgings tagged</span></div>
+          <div class="st done"><b>Cutting &amp; forming</b><span>26 Nov · shell rolled, dishes pressed</span></div>
+          <div class="st now"><b>Welding in progress</b><span>Today · SMAW / GTAW per WPS · 62% complete</span></div>
+          <div class="st todo"><b>NDT / radiography</b><span>Expected 12 Dec</span></div>
+          <div class="st todo"><b>Hydro test · TPI hold</b><span>Expected 18 Dec · TÜV</span></div>
+          <div class="st todo"><b>Pickling, passivation &amp; paint</b><span>Expected 22 Dec</span></div>
+          <div class="st todo" style="padding-bottom:0"><b>Final inspection &amp; dispatch</b><span>Ex-works target 28 Dec</span></div>
+        </div></div>
+      </div><div>
+        <div class="card">
+          <h3>QC document pack</h3>
+          <div class="docs">
+            <div class="doc"><i>PDF</i><div>Material test certificates<small>EN 10204 3.1 · SS316L · ready</small></div></div>
+            <div class="doc"><i>PDF</i><div>WPS / PQR &amp; welder quals<small>ready</small></div></div>
+            <div class="doc"><i>PDF</i><div>PMI report<small>plates &amp; fittings · ready</small></div></div>
+            <div class="doc p"><i>…</i><div>Radiography film + report<small>after NDT</small></div></div>
+            <div class="doc p"><i>…</i><div>Hydro test certificate<small>at TPI hold</small></div></div>
+            <div class="doc p"><i>…</i><div>As-built GA &amp; packing list<small>at dispatch</small></div></div>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Service &amp; commissioning</h3>
+          <p style="font-size:13px;color:var(--mute);margin:4px 0 12px">A one-tap request reaches your engineer with the job history and QAP attached — commissioning, seal leak, agitator vibration.</p>
+          <button class="btn" id="svcBtn">Raise a service request</button>
+        </div>
+      </div></div>
+    </section>
+
+    <section class="view" id="v-spares">
+      <div class="eyebrow">04 · Spares radar</div>
+      <h1>Know which plant needs seals <em>before they call.</em></h1>
+      <p class="sub">Agitator mechanical seals, gaskets and impellers wear on a schedule. Uni-Mech Command remembers the installed base and sends the reorder with a ready quote.</p>
+      <div class="card ready"><div class="row"><div class="grow"><div class="k">Spares due · next 90 days</div><div class="big">₹ 18.4 L</div><div style="font-size:12px;color:var(--mute)">across 11 customer sites · sample data</div></div><span class="tag g">Repeat revenue</span></div></div>
+      <div class="grid2" id="splist"></div>
+    </section>
+
+    <section class="view" id="v-dash">
+      <div class="eyebrow">05 · Owner dashboard</div>
+      <h1>Good morning, <em>Ravi ji.</em></h1>
+      <p class="sub">Every RFQ, quote, shop job and spares opportunity in one screen. Sample data — illustrative, not live Uni-Mech figures.</p>
+      <div class="kpis">
+        <div class="kpi"><div class="k">RFQs this month</div><div class="v" data-n="28">0</div><div class="d">▲ all acknowledged</div></div>
+        <div class="kpi"><div class="k">Avg. quote time</div><div class="v">4.2 h</div><div class="d">▼ from several days</div></div>
+        <div class="kpi"><div class="k">Jobs on the shop floor</div><div class="v" data-n="11">0</div><div class="d">2 TPI holds this week</div></div>
+        <div class="kpi"><div class="k">Quotes to follow up</div><div class="v" data-n="7">0</div><div class="d a">auto-reminders on</div></div>
+      </div>
+      <div class="grid2"><div>
+        <div class="card"><h3>RFQs per week</h3><svg class="spark" viewBox="0 0 300 70" preserveAspectRatio="none"><defs><linearGradient id="gg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#F58733" stop-opacity=".5"/><stop offset="1" stop-color="#F58733" stop-opacity="0"/></linearGradient></defs><path d="M0 52 L30 48 L60 50 L90 40 L120 42 L150 33 L180 35 L210 24 L240 26 L270 14 L300 10 L300 70 L0 70Z" fill="url(#gg)"/><path d="M0 52 L30 48 L60 50 L90 40 L120 42 L150 33 L180 35 L210 24 L240 26 L270 14 L300 10" fill="none" stroke="#FFB070" stroke-width="2.5"/></svg></div>
+        <div class="card bars"><h3>Pipeline by industry</h3>
+          <div class="b"><div><span>Chemical &amp; speciality</span><b class="mono">₹ 2.4 Cr</b></div><i><s data-w="88"></s></i></div>
+          <div class="b"><div><span>Pharma</span><b class="mono">₹ 1.6 Cr</b></div><i><s data-w="60"></s></i></div>
+          <div class="b"><div><span>Fertilizers &amp; agro</span><b class="mono">₹ 1.1 Cr</b></div><i><s data-w="42"></s></i></div>
+          <div class="b"><div><span>Oil, gas &amp; petrochemical</span><b class="mono">₹ 0.8 Cr</b></div><i><s data-w="30"></s></i></div>
+        </div>
+      </div><div>
+        <div class="card bars"><h3>Enquiries by product</h3>
+          <div class="b"><div><span>Reactors &amp; agitators</span><b class="mono">12</b></div><i><s data-w="85"></s></i></div>
+          <div class="b"><div><span>Heat exchangers &amp; columns</span><b class="mono">8</b></div><i><s data-w="55"></s></i></div>
+          <div class="b"><div><span>Storage tanks &amp; vessels</span><b class="mono">6</b></div><i><s data-w="42"></s></i></div>
+          <div class="b"><div><span>Dryers &amp; filtration</span><b class="mono">4</b></div><i><s data-w="28"></s></i></div>
+          <div class="b"><div><span>Skid assemblies</span><b class="mono">3</b></div><i><s data-w="20"></s></i></div>
+        </div>
+        <div class="card"><h3>Today's actions</h3>
+          <div class="act"><div class="ic">📨</div><div>3 quotes awaiting reply for 3+ days, <b>follow-ups queued</b></div></div>
+          <div class="act"><div class="ic">🔧</div><div>JO-2026-441 welding 62% complete, <b>hydro hold 18 Dec</b></div></div>
+          <div class="act"><div class="ic">📄</div><div>QC pack for JO-2026-418 almost complete, <b>RT report pending</b></div></div>
+          <div class="act"><div class="ic">⚙️</div><div>Mechanical seals due at 2 chemical sites, <b>reorder quotes drafted</b></div></div>
+        </div>
+      </div></div>
+    </section>
+  </div>
+</div>
+<nav class="tabs">
+  <button class="tab" data-go="rfq"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4z"/><path d="m4 6 8 7 8-7"/></svg>RFQ</button>
+  <button class="tab" data-go="quote"><svg viewBox="0 0 24 24"><path d="M7 3h8l4 4v14H7z"/><path d="M10 12h6M10 16h6M10 8h3"/></svg>Quote</button>
+  <button class="tab" data-go="track"><svg viewBox="0 0 24 24"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7z"/><circle cx="6.5" cy="18.5" r="1.5"/><circle cx="17.5" cy="18.5" r="1.5"/></svg>Jobs</button>
+  <button class="tab" data-go="spares"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg>Spares</button>
+  <button class="tab" data-go="dash"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Dash</button>
+</nav>
+<div id="scrim" onclick="closeSheet()"></div>
+<div id="sheet"></div>
+<div class="toast" id="toast"></div>
+<script>
+const SP=parseFloat(new URLSearchParams(location.search).get('speed')||'1');
+document.documentElement.style.setProperty('--sp',SP);
+const W=ms=>new Promise(r=>setTimeout(r,ms*SP));
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const inr=n=>'₹ '+Math.round(n).toLocaleString('en-IN');
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2600)}
+const LINES=[
+ {n:1,d:'Jacketed reactor, 10 KL, SS316L, limpet coil',chips:['10 KL','SS316L','Limpet coil','Helical ribbon','ASME VIII-1','6 kg/cm²(g)','180°C'],m:'10 KL SS316L jacketed reactor with helical ribbon agitator',code:'ASME Sec VIII Div 1',conf:97,qty:1,cost:3240000},
+ {n:2,d:'Shell & tube condenser, 40 m², SS316L',chips:['40 m²','SS316L','TEMA','Fixed tube sheet'],m:'40 m² SS316L shell-and-tube condenser, TEMA',code:'TEMA / ASME',conf:95,qty:1,cost:820000},
+ {n:3,d:'Receiver vessel, 2 KL, SS316L, atmospheric',chips:['2 KL','SS316L','Atmospheric'],m:'2 KL SS316L receiver, atmospheric',code:'ASME Sec VIII Div 1',conf:99,qty:1,cost:270000}
+];
+let cur=null;
+function go(v){if(cur===v)return;cur=v;$$('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));$$('.tab').forEach(t=>t.classList.toggle('on',t.dataset.go===v));history.replaceState(null,'','#'+v);scrollTo(0,0);
+ if(v==='rfq')runRFQ(); if(v==='quote')renderQuote(); if(v==='dash')runDash(); if(v==='spares')renderSpares();}
+$$('.tab').forEach(t=>t.onclick=()=>go(t.dataset.go));
+let rfqRun=0;
+async function runRFQ(){
+ const id=++rfqRun; const box=$('#lines'); box.innerHTML=''; document.body.classList.remove('handled'); $$('.handled').forEach(e=>e.classList.remove('handled'));
+ const mail=$('#spec'); mail.parentElement.classList.add('scanning'); $('#aistat .dots').style.display=''; $('#aitxt').textContent='Uni-Mech AI is reading the RFQ…';
+ const t0=performance.now(); const tm=setInterval(()=>{if(id!==rfqRun)return clearInterval(tm);$('#timer').textContent=((performance.now()-t0)/1000/SP*1.6).toFixed(1)+' s'},80);
+ await W(1600); if(id!==rfqRun)return;
+ $('#aitxt').textContent='Extracting capacity, MOC, design code…';
+ for(const l of LINES){
+   const c=document.createElement('div'); c.className='card li';
+   c.innerHTML=`<div class="row"><span class="num">ITEM ${String(l.n).padStart(2,'0')} · QTY ${l.qty}</span><span style="margin-left:auto" class="tag b">${l.code}</span></div>
+   <div class="desc">${l.d}</div><div>${l.chips.map(x=>`<span class="chip">${x}</span>`).join('')}</div>
+   <div class="match"><span>Matched →</span><b>${l.m}</b><span class="conf">${l.conf}%</span></div>`;
+   box.appendChild(c); await W(60); c.classList.add('in'); await W(850); if(id!==rfqRun)return;
+ }
+ const f=document.createElement('div'); f.className='card li flag';
+ f.innerHTML=`<div class="row"><span class="tag a">Needs clarification</span><span class="num" style="margin-left:auto">ITEM 01</span></div><div class="desc" style="margin-top:8px">Agitator motor kW / RPM and jacket design pressure not specified</div><div class="draft">“Dear Sir, for the 10 KL reactor please confirm agitator motor rating (kW) and RPM, and the design pressure of the limpet coil vs. the shell. The balance of the quote will reach you today.” <br><b style="color:var(--amber)">Draft ready · 1 tap to send</b></div>`;
+ box.appendChild(f); await W(60); f.classList.add('in'); await W(1100); if(id!==rfqRun)return;
+ mail.parentElement.classList.remove('scanning'); clearInterval(tm); $('#timer').textContent='41.0 s'; $('#aistat .dots').style.display='none'; $('#aitxt').textContent='✓ RFQ processed';
+ const r=document.createElement('div'); r.className='card li ready handled';
+ r.innerHTML=`<div class="k">Result</div><div class="big" style="margin:4px 0">3/3 items extracted</div><div style="font-size:13px;color:var(--mute);margin-bottom:12px">ASME + TEMA codes read · 1 clarification drafted · TPI &amp; document pack flagged</div><button class="btn" onclick="go('quote')">Open draft quotation →</button>`;
+ box.appendChild(r); await W(60); r.classList.add('in');
+}
+let ship='std',margin=18,tpi='tuv';
+const TPI_L={none:'Ex-works only',tuv:'TPI: TÜV',bv:'TPI: BV'};
+const TPI_F={none:0,tuv:0.035,bv:0.035};
+function unit(l){const exp=ship==='fast'?1.08:1; return l.cost*exp*(1+TPI_F[tpi])*(1+margin/100);}
+function renderQuote(){
+ let sub=0; $('#qlines').innerHTML=LINES.map(l=>{const u=unit(l),t=u*l.qty;sub+=t;return `<div class="ql"><div class="d">${l.n}. ${l.m}</div><div class="p">${inr(t)}</div><div class="m">${l.qty} × ${inr(u)} · ex-works Chacharwadi</div><div class="lt">${ship==='fast'?'10 weeks':'14 weeks'}</div></div>`}).join('');
+ $('#t-sub').textContent=inr(sub); $('#t-gst').textContent=inr(sub*.18); $('#t-all').textContent=inr(sub*1.18);
+ $('#t-lt').textContent=(ship==='fast'?'10 weeks · expedite':'14 weeks · standard');
+ $('#t-tpi').textContent=TPI_L[tpi];
+ $('#pdftab').innerHTML='<tr><th>#</th><th>Item</th><th>Qty</th><th style="text-align:right">Amount</th></tr>'+LINES.map(l=>`<tr><td>${l.n}</td><td>${l.m}</td><td>${l.qty}</td><td style="text-align:right">${inr(unit(l)*l.qty)}</td></tr>`).join('');
+ $('#pdftot').textContent='Grand total (incl. GST): '+inr(sub*1.18)+' · '+(ship==='fast'?'10':'14')+' weeks · '+TPI_L[tpi];
+}
+$$('#ship button').forEach(b=>b.onclick=()=>{$$('#ship button').forEach(x=>x.classList.toggle('on',x===b));ship=b.dataset.s;renderQuote();flash()});
+$$('#tpi button').forEach(b=>b.onclick=()=>{$$('#tpi button').forEach(x=>x.classList.toggle('on',x===b));tpi=b.dataset.t;renderQuote();flash()});
+$$('#mg button').forEach(b=>b.onclick=()=>{$$('#mg button').forEach(x=>x.classList.toggle('on',x===b));margin=+b.dataset.m;renderQuote();flash()});
+function flash(){const t=$('#totals');t.animate([{boxShadow:'0 0 0 2px rgba(245,135,51,.9)'},{boxShadow:'0 0 0 0 rgba(245,135,51,0)'}],{duration:700})}
+$('#genpdf').onclick=()=>{$('#pdf').classList.add('on');toast('✓ PDF quotation generated')};
+$('#send').onclick=()=>toast('✓ Sent on email + WhatsApp · follow-up in 3 days');
+const ISSUES=['Agitator vibration at site','Mechanical seal leak','Commissioning support required','Need spare impeller','Request punch-list close-out'];
+$('#svcBtn').onclick=()=>{ $('#sheet').innerHTML=`<div style="width:40px;height:4px;border-radius:4px;background:var(--line2);margin:0 auto 14px"></div><h3 style="font:600 18px var(--disp);margin-bottom:4px">Service request</h3><p style="font-size:12.5px;color:var(--mute);margin-bottom:12px">JO-2026-441 · 10 KL SS316L reactor · QAP &amp; job history attached</p><div id="issues">${ISSUES.map(i=>`<button class="issue">${i}</button>`).join('')}</div><button class="btn" id="ssub">Submit request</button>`;
+ $$('#issues .issue').forEach(b=>b.onclick=()=>{$$('#issues .issue').forEach(x=>x.classList.toggle('on',x===b))});
+ $('#ssub').onclick=()=>{$('#sheet').innerHTML=`<div class="okc"><div class="tick">✓</div><h3 style="font:600 18px var(--disp)">SR-2206 created</h3><p style="font-size:13px;color:var(--mute);margin-top:6px">Assigned to Uni-Mech service engineer · customer updated on WhatsApp</p><button class="btn ghost" style="margin-top:14px" onclick="closeSheet()">Done</button></div>`};
+ $('#sheet').classList.add('on');$('#scrim').classList.add('on');};
+function closeSheet(){$('#sheet').classList.remove('on');$('#scrim').classList.remove('on')}
+const SPS=[
+ {a:'Agitator mechanical seals ×2',s:'10 KL reactor · Chemical site, Dahej (sample)',u:88,due:'due in 18 days',v:'₹ 4.2 L'},
+ {a:'Manway & nozzle gasket set',s:'SS316L reactors · Pharma site, Ahmedabad (sample)',u:74,due:'due in 40 days',v:'₹ 0.9 L'},
+ {a:'Helical ribbon / impeller spare',s:'Hydrogenator · Speciality chemicals (sample)',u:61,due:'due in 70 days',v:'₹ 6.8 L'},
+ {a:'Mechanical seal kit, agitator',s:'ANFD · Food & specialty (sample)',u:91,due:'due in 8 days',v:'₹ 2.1 L'}];
+function renderSpares(){ $('#splist').innerHTML=SPS.map((x,i)=>{const C=2*Math.PI*26,col=x.u>85?'#FFB547':'#FFB070';return `<div class="card sp"><div class="row"><div class="ring"><svg width="64" height="64"><circle cx="32" cy="32" r="26" stroke="rgba(255,255,255,.08)" stroke-width="6" fill="none"/><circle cx="32" cy="32" r="26" stroke="${col}" stroke-width="6" fill="none" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C}" data-o="${C*(1-x.u/100)}" style="transition:stroke-dashoffset 1.2s ease ${i*.15}s"/></svg><b>${x.u}%</b></div><div class="grow"><h3>${x.a}</h3><div style="font-size:12px;color:var(--mute)">${x.s}</div><div style="margin-top:4px"><span class="chip ${x.u>85?'amber':''}">${x.due}</span><span class="chip green">${x.v}</span></div></div></div><button class="btn ${i?'ghost':''} reorder">Send reorder quote</button></div>`}).join('');
+ requestAnimationFrame(()=>setTimeout(()=>$$('#splist circle[data-o]').forEach(c=>c.style.strokeDashoffset=c.dataset.o),60));
+ $$('.reorder').forEach(b=>b.onclick=()=>{b.textContent='✓ Reminder + quote sent';toast('✓ Reorder quote sent on WhatsApp')});}
+function runDash(){ $$('.bars s').forEach(s=>s.style.width='0');setTimeout(()=>$$('.bars s').forEach(s=>s.style.width=s.dataset.w+'%'),120);
+ $$('.kpi .v[data-n]').forEach(e=>{const n=+e.dataset.n;let k=0;const t=setInterval(()=>{k++;e.textContent=Math.round(n*k/24);if(k>=24)clearInterval(t)},40)});}
+addEventListener('hashchange',()=>go(location.hash.slice(1)||'rfq'));
+go((location.hash||'#rfq').slice(1)||'rfq');
+</script>
+</body>
+</html>
